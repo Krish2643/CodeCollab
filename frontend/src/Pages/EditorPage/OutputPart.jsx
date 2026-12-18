@@ -2,14 +2,14 @@ import React, {useState, useEffect} from 'react'
 
 const OutputPart = ({htmlcode, csscode, jscode}) => {
     const [src, setSrc] = useState('');
-    const srcCode = `
-        <html>
-            <body>${htmlcode}</body>
-            <style>${csscode} </style>
-            <script>${jscode} </script>
-        </html>
-    `
     useEffect(() => {
+        const srcCode = `
+            <html>
+                <body>${htmlcode}</body>
+                <style>${csscode} </style>
+                <script>${jscode} </script>
+            </html>
+        `;
         const timeout = setTimeout(() => {
             setSrc(srcCode);
         }, 250);

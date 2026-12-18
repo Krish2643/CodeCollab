@@ -78,3 +78,33 @@
     padding: 1px 7px;
     border-radius: 5px;
 }
+.editorpage-sync-status {
+    min-height: 45vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    background-color: #131418;
+}
+.remote-caret {
+    position: absolute;
+    border-left: 2px solid;
+    height: 1em;
+    pointer-events: none;
+    z-index: 5;
+}
+.remote-caret > div {
+    position: relative;
+    top: -1.05em;
+    width: max-content;
+    padding: 2px 5px;
+    border-radius: 3px;
+    background: #282626;
+    color: white;
+    font-size: 12px;
+    line-height: 1.2;
+    user-select: none;
+}
+.remote-selection {
+    opacity: 0.3;
+}

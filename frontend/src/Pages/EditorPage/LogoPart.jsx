@@ -1,101 +1,104 @@
-import React, { useState, useRef, useEffect } from 'react'
-import logo from '../../img/logo.png'
+import React, { useEffect, useState } from 'react';
+import * as Y from 'yjs';
+import logo from '../../img/logo.png';
 import Clients from '../../Components/Clients';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { initSocket } from '../../socket';
-import ACTIONS from '../../Actions';
 import InputPart from './InputPart';
 import toast from 'react-hot-toast';
 import OutputPart from './OutputPart';
+import SocketIOProvider from '../../collaboration/SocketIOProvider';
 
 const LogoPart = () => {
-    
-    const socketRef = useRef(null);
-    const htmlcodeRef = useRef(null);
-    const csscodeRef = useRef(null);
-    const jscodeRef = useRef(null);
     const location = useLocation();
     const reactNavigator = useNavigate();
-    const {roomId} = useParams();
+    const { roomId } = useParams();
+    const username = location.state?.username;
 
     const [clients, setClients] = useState([]);
-    const [html, setHtml] = useState('');          //-----
-    const [css, setCss] = useState('');            //-----
-    const [js, setJs] = useState('');       //-----
+    const [collaboration, setCollaboration] = useState(null);
+    const [isSynced, setIsSynced] = useState(false);
+    const [html, setHtml] = useState('');
+    const [css, setCss] = useState('');
+    const [js, setJs] = useState('');
 
-    useEffect(()=>{
-        const init = async ()=>{
-            socketRef.current = await initSocket();
-            socketRef.current.on('connect_error', (err) => handleErrors(err));
-            socketRef.current.on('connect_failed', (err) => handleErrors(err));
-
-            function handleErrors(e) {
-                 console.log('socket error', e);
-                 toast.error('Socket connection failed, try again later.');
-                reactNavigator('/');
-            }
-
-            socketRef.current.emit(ACTIONS.JOIN, {
-                roomId,
-                username: location.state?.username,
-            });
-
-            // listening for joined event
-            socketRef.current.on(
-                ACTIONS.JOINED,
-                ({ clients, username, socketId }) => {
-                    if (username !== location.state?.username) {
-                       toast.success(`${username} joined the room.`);
-                    }
-                    setClients(clients);
-                    socketRef.current.emit(ACTIONS.HTML_SYNC_CODE, {
-                         html_code: htmlcodeRef.current, 
-                        socketId,
-                    });
-                    socketRef.current.emit(ACTIONS.CSS_SYNC_CODE, {
-                        css_code: csscodeRef.current,
-                        socketId,
-                    });
-                    socketRef.current.emit(ACTIONS.JS_SYNC_CODE, {
-                        js_code: jscodeRef.current,
-                        socketId,
-                    });
-                }
-            );
-
-          // Listening for disconnected
-          socketRef.current.on(
-            ACTIONS.DISCONNECTED,
-            ({ socketId, username }) => {
-                toast.success(`${username} left the room.`);
-                setClients((prev) => {
-                    return prev.filter(
-                        (client) => client.socketId !== socketId
-                    );
-                });
-              }
-            );
-
+    useEffect(() => {
+        if (!username) {
+            return undefined;
         }
 
-        init();
-         // we have to write an cleanup function  so that when our component unmounts it will remove all listeners from the socket server
-         return () => {
-            socketRef.current.disconnect();  // disconnect the socket
-            socketRef.current.off(ACTIONS.JOINED);
-            socketRef.current.off(ACTIONS.DISCONNECTED);
+        let disposed = false;
+        let socket;
+        let doc;
+        let provider;
+
+        const connect = async () => {
+            doc = new Y.Doc();
+            try {
+                socket = await initSocket();
+                if (disposed) {
+                    socket.disconnect();
+                    doc.destroy();
+                    return;
+                }
+
+                provider = new SocketIOProvider(socket, doc, roomId, username, {
+                    onClients: setClients,
+                    onJoined: (joinedUsername) => {
+                        toast.success(`${joinedUsername} joined the room.`);
+                    },
+                    onClientDisconnected: (socketId, disconnectedUsername) => {
+                        toast.success(`${disconnectedUsername} left the room.`);
+                        setClients((currentClients) =>
+                            currentClients.filter((client) => client.socketId !== socketId)
+                        );
+                    },
+                    onSyncChange: setIsSynced,
+                    onSyncError: (message) => toast.error(message),
+                    onConnectionError: () => {
+                        toast.error('Socket connection failed; retrying...');
+                    },
+                    onError: (error) => {
+                        console.error('Collaboration error:', error);
+                        toast.error('Collaboration synchronization failed.');
+                    },
+                });
+                setCollaboration({ doc, provider });
+            } catch (error) {
+                console.error('Socket connection failed:', error);
+                toast.error('Could not connect to the collaboration server.');
+                reactNavigator('/');
+            }
         };
-    },[])
 
-     if(!location.state){
-        return <Navigate to="/" />
-     }
+        setCollaboration(null);
+        setIsSynced(false);
+        setClients([]);
+        connect();
 
-     async function copyRoomId() {
+        return () => {
+            disposed = true;
+            if (provider) {
+                provider.destroy();
+            }
+            if (socket) {
+                socket.disconnect();
+            }
+            if (doc) {
+                doc.destroy();
+            }
+        };
+    }, [roomId, username, reactNavigator]);
+
+    if (!username) {
+        return <Navigate to="/" replace />;
+    }
+
+    async function copyRoomId() {
         try {
             await navigator.clipboard.writeText(roomId);
             toast.success('Room ID has been copied to your clipboard');
-        } catch (err) {
+        } catch {
             toast.error('Could not copy the Room ID');
         }
     }
@@ -103,45 +106,39 @@ const LogoPart = () => {
     function leaveRoom() {
         reactNavigator('/');
     }
-    
 
-  return (
-    <>
-    <div className="editorpage-logo-part">
-          <div >
-          <img src={logo} className='editorpage-logo' alt="logo" />
-          </div>         
-          <div className="clientsList">
-             {clients.map((client) => (
-                 <Clients
-                     key={client.socketId}
-                     username={client.username}
-                  />
-             ))}
-           </div>
-          <div className="editorpage-btn">
-            <button className='btnn copyBtn' onClick={copyRoomId} >Copy ROOM ID</button>
-            <button className='btnn leaveBtn' onClick={leaveRoom}>Leave</button>
-          </div>
-    </div>
-     <InputPart socketRef={socketRef} 
-       roomId={roomId} 
-       onHtmlCodeChange={(code) => { htmlcodeRef.current = code; }}
-       onCssCodeChange={(code) => { csscodeRef.current = code; }}
-       onJsCodeChange={(code) => { jscodeRef.current = code; }}
-          handleHtml={(code) => {setHtml(code)}}
-          handleCss={(code) => {setCss(code)}}
-          handleJs={(code) => {setJs(code)}}
-     />
+    return (
+        <>
+            <div className="editorpage-logo-part">
+                <div>
+                    <img src={logo} className="editorpage-logo" alt="logo" />
+                </div>
+                <div className="clientsList">
+                    {clients.map((client) => (
+                        <Clients key={client.socketId} username={client.username} />
+                    ))}
+                </div>
+                <div className="editorpage-btn">
+                    <button className="btnn copyBtn" onClick={copyRoomId}>Copy ROOM ID</button>
+                    <button className="btnn leaveBtn" onClick={leaveRoom}>Leave</button>
+                </div>
+            </div>
+            {collaboration && isSynced ? (
+                <InputPart
+                    doc={collaboration.doc}
+                    awareness={collaboration.provider.awareness}
+                    onHtmlCodeChange={setHtml}
+                    onCssCodeChange={setCss}
+                    onJsCodeChange={setJs}
+                />
+            ) : (
+                <div className="editorpage-sync-status" role="status">
+                    Connecting to room...
+                </div>
+            )}
+            <OutputPart htmlcode={html} csscode={css} jscode={js} />
+        </>
+    );
+};
 
-     <OutputPart 
-       htmlcode = {html}
-       csscode = {css}
-       jscode = {js}
-     />
-
-    </>
-  )
-}
-
-export default LogoPart
+export default LogoPart;
