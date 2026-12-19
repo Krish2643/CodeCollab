@@ -27,6 +27,14 @@ function waitFor(predicate, timeoutMs = 3000) {
     });
 }
 
+test('GET /test returns a test page', async (t) => {
+    const testServer = await createTestServer(t);
+    const response = await fetch(`${testServer.url}/test`);
+
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), 'this is test page');
+});
+
 async function createTestServer(t) {
     const instance = createServer();
     await new Promise((resolve, reject) => {

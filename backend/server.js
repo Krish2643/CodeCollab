@@ -215,6 +215,10 @@ function createServer() {
         res.send('this is home page');
     });
 
+    app.get('/test', (req, res) => {
+        res.send('this is test page');
+    });
+
     return {
         app,
         server,
