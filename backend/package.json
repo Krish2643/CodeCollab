@@ -5,11 +5,16 @@
   "main": "server.js",
   "dependencies": {
     "express": "^4.19.2",
-    "socket.io": "^4.7.5"
+    "socket.io": "^4.7.5",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test",
     "start": "node server.js",
     "build": "npm i"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
   }
 }

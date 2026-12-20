@@ -69,17 +69,16 @@
     margin-top: 1rem;
 }
 .home-anchor-tag{
-    color:  #39E968;
-    text-decoration: none;
+    background: none;
+    border: 0;
     border-bottom: 2px solid #39E968;
+    color:  #39E968;
+    font: inherit;
+    padding: 0;
+    text-decoration: none;
+    cursor: pointer;
 }
 .home-footer{
     color: white;
     margin-bottom: 1rem;
-}
-.home-anchor-tag{
-    color:  #39E968;
-    text-decoration: none;
-    border-bottom: 2px solid #39E968;
-    cursor: pointer;
 }

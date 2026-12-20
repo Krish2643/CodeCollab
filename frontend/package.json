@@ -2,6 +2,9 @@
   "name": "frontend",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "26.x"
+  },
   "proxy": "http://localhost:5000/",
   "dependencies": {
     "@testing-library/jest-dom": "^5.17.0",
@@ -18,7 +21,10 @@
     "react-scripts": "5.0.1",
     "socket.io-client": "^4.7.5",
     "uuid": "^9.0.1",
-    "web-vitals": "^2.1.4"
+    "web-vitals": "^2.1.4",
+    "y-codemirror": "^3.0.1",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   },
   "scripts": {
     "start": "react-scripts start",
@@ -43,5 +49,8 @@
       "last 1 firefox version",
       "last 1 safari version"
     ]
+  },
+  "devDependencies": {
+    "@babel/plugin-proposal-private-property-in-object": "^7.21.11"
   }
 }
